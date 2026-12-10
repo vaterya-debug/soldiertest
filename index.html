@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海巡署東部分署志願士兵職能鑑測學科測驗平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // 海洋深藍主色系
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy:  { 50:'#f1f5fb', 100:'#dfe8f4', 200:'#bfd0e8', 600:'#1e4a8a', 700:'#173c73', 800:'#122f5c', 900:'#0c2244' },
+                        sea:   { 50:'#ecfbfb', 100:'#cff3f3', 500:'#0e9fa3', 600:'#0b8387', 700:'#09696c' },
+                        alert: { 50:'#fff5f2', 200:'#fcd0c2', 600:'#d9480f' }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"PingFang TC"', '"Microsoft JhengHei"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(160deg, #0c2244 0%, #173c73 45%, #e9eff7 45.1%, #e9eff7 100%); background-attachment: fixed; }
+        .option-label:has(input:checked) { background:#ecfbfb; border-color:#0e9fa3; }
+        .option-label:has(input:checked) .opt-letter { background:#0e9fa3; color:#fff; border-color:#0e9fa3; }
+        .q-card.answered { border-left-color:#0e9fa3; }
+        input[type=radio] { accent-color:#0e9fa3; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6 font-sans text-navy-900">
+
+    <div class="max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden my-auto">
+
+        <!-- 頁首橫幅 -->
+        <header class="bg-navy-800 text-white px-6 sm:px-10 py-6 border-b-4 border-sea-500">
+            <p class="text-sea-100 text-xs sm:text-sm tracking-widest font-medium">海洋委員會海巡署東部分署</p>
+            <h1 class="text-lg sm:text-2xl font-bold leading-relaxed mt-1">志願士兵職能鑑測學科測驗平台</h1>
+        </header>
+
+        <div class="p-6 sm:p-10">
+
+            <!-- 第一部分：考生資料 -->
+            <div id="login-section">
+                <div class="max-w-xl mx-auto">
+                    <div class="bg-navy-50 border border-navy-100 rounded-xl p-4 mb-8 text-sm sm:text-base text-navy-700 leading-relaxed">
+                        <p class="font-bold mb-1">應試須知</p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>測驗共 40 題單選題，作答時間 <b>20 分鐘</b>，點擊「開始測驗」後即開始計時。</li>
+                            <li>時間到系統將自動交卷。</li>
+                            <li class="text-alert-600 font-medium">作答期間請勿切換分頁、應用程式或離開本頁面，否則將強制交卷。</li>
+                        </ul>
+                    </div>
+
+                    <form id="user-form" class="space-y-5">
+                        <div>
+                            <label for="unit" class="block text-sm font-bold text-navy-800 mb-2">單位</label>
+                            <input type="text" id="unit" required autocomplete="off" class="w-full px-4 py-3 text-base border border-navy-200 rounded-xl bg-white focus:ring-2 focus:ring-sea-500 focus:border-sea-500 focus:outline-none" placeholder="例如：第一二岸巡隊">
+                        </div>
+                        <div>
+                            <label for="examId" class="block text-sm font-bold text-navy-800 mb-2">考生編號</label>
+                            <input type="text" id="examId" required autocomplete="off" class="w-full px-4 py-3 text-base border border-navy-200 rounded-xl bg-white focus:ring-2 focus:ring-sea-500 focus:border-sea-500 focus:outline-none" placeholder="例如：A001">
+                        </div>
+                        <button type="submit" class="w-full bg-navy-700 hover:bg-navy-800 active:bg-navy-900 text-white font-bold py-3.5 rounded-xl transition duration-200 mt-6 text-lg shadow-md">
+                            開始測驗
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 載入中 -->
+            <div id="loading-section" class="hidden text-center py-16">
+                <div class="inline-block animate-spin rounded-full h-14 w-14 border-4 border-sea-500 border-t-transparent"></div>
+                <p class="text-navy-700 mt-4 font-medium text-base sm:text-lg">正在載入題庫，請稍候...</p>
+            </div>
+
+            <!-- 第二部分：作答 -->
+            <div id="quiz-section" class="hidden">
+                <div class="sticky top-0 z-10 -mx-6 sm:-mx-10 px-6 sm:px-10 py-3 bg-white/95 backdrop-blur border-b border-navy-100 mb-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <span id="display-user-info" class="text-sm sm:text-base font-semibold text-navy-700"></span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm text-navy-600">已作答 <b id="answered-count" class="text-sea-700">0</b> / <span id="total-count">40</span></span>
+                            <div id="timer-box" class="bg-navy-50 text-navy-800 px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border border-navy-200 tabular-nums">
+                                剩餘 <span id="timer">20:00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-1.5 bg-navy-50 rounded-full mt-3 overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-sea-500 transition-all duration-300" style="width:0%"></div>
+                    </div>
+                </div>
+
+                <div id="questions-container" class="space-y-5"></div>
+
+                <div class="mt-10 text-center">
+                    <button id="submit-btn" class="bg-sea-600 hover:bg-sea-700 active:bg-sea-700 text-white font-bold px-10 py-4 rounded-xl shadow-lg transition duration-200 text-lg">
+                        交卷並送出成績
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第三部分：成績 -->
+            <div id="result-section" class="hidden text-center py-8">
+                <h2 class="text-2xl sm:text-3xl font-bold text-navy-800 mb-6">測驗已結束</h2>
+                <div class="bg-navy-50 p-8 rounded-2xl border border-navy-100 inline-block w-full max-w-lg mb-6">
+                    <p class="text-navy-600 mb-3 text-base">考生：<span id="res-user" class="font-bold text-navy-900"></span></p>
+                    <p class="text-sm text-alert-600 font-medium mb-3 hidden" id="res-reason"></p>
+
+                    <!-- 評分中 -->
+                    <div id="res-pending" class="py-4">
+                        <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-sea-500 border-t-transparent"></div>
+                        <p class="text-navy-700 mt-3 font-medium">試卷已送出，系統評分中...</p>
+                    </div>
+
+                    <!-- 成績 -->
+                    <div id="res-done" class="hidden">
+                        <p class="text-navy-600 mb-2 text-base">測驗成績</p>
+                        <div class="text-6xl font-black text-navy-700 mb-3"><span id="res-score">0</span><span class="text-3xl ml-1">分</span></div>
+                        <p class="text-sm sm:text-base text-navy-600 font-medium" id="res-detail"></p>
+                    </div>
+
+                    <!-- 送出失敗 -->
+                    <div id="res-error" class="hidden">
+                        <p id="res-error-msg" class="text-alert-600 font-bold mb-4"></p>
+                        <button id="retry-btn" class="bg-navy-700 hover:bg-navy-800 text-white font-bold px-8 py-3 rounded-xl transition">重新送出</button>
+                    </div>
+                </div>
+                <p id="send-status" class="text-sm text-navy-600">請勿關閉此頁面。</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ★ Google Apps Script 網頁應用程式網址（若此平台使用新的試算表，請換成新部署的網址）
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbx14V2DXUtfjQTGm5hAMvGjIh2CixmacE0TDjjp88W5ij4FDlDFFUhnQkKy0cS_PZi5Ow/exec";
+
+        const QUESTION_COUNT = 40;      // 題數
+        const TIME_LIMIT = 20 * 60;     // 20 分鐘
+
+        let userInfo = {};
+        let quizData = [];
+        let examToken = '';
+        let submitPayload = null;
+        let timerInterval;
+        let timeLeft = TIME_LIMIT;
+        let quizStarted = false;
+        let quizSubmitted = false;
+
+        const $ = id => document.getElementById(id);
+        const loginSection = $('login-section');
+        const loadingSection = $('loading-section');
+        const quizSection = $('quiz-section');
+        const resultSection = $('result-section');
+        const questionsContainer = $('questions-container');
+
+        // 避免題目內容破壞頁面結構
+        function esc(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        $('user-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            userInfo = {
+                unit: $('unit').value.trim(),
+                examId: $('examId').value.trim()
+            };
+            if (!userInfo.unit || !userInfo.examId) return;
+
+            loginSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            loadQuestionsFromGAS();
+        });
+
+        // 由伺服器抽題並發放測驗憑證（回傳內容不含正確答案）
+        function loadQuestionsFromGAS() {
+            const url = `${GAS_URL}?unit=${encodeURIComponent(userInfo.unit)}&examId=${encodeURIComponent(userInfo.examId)}`;
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.result !== 'success' || !data.questions || data.questions.length === 0) {
+                        alert("題庫載入失敗：" + (data.message || "請檢查 Google 試算表格式！"));
+                        location.reload();
+                        return;
+                    }
+                    examToken = data.token;
+                    quizData = data.questions;
+                    loadingSection.classList.add('hidden');
+                    startQuiz();
+                })
+                .catch(() => {
+                    alert("無法讀取題庫，請確認 Apps Script 部署權限或網路連線！");
+                    location.reload();
+                });
+        }
+
+        function startQuiz() {
+            quizSection.classList.remove('hidden');
+            $('display-user-info').innerText = `單位：${userInfo.unit}　｜　考生編號：${userInfo.examId}`;
+            $('total-count').innerText = quizData.length;
+
+            quizStarted = true;
+            renderQuestions();
+            startTimer();
+
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            window.addEventListener('beforeunload', handleBeforeUnload);
+        }
+
+        function renderQuestions() {
+            let html = '';
+            quizData.forEach((q, index) => {
+                const opts = ['A', 'B', 'C', 'D'].filter(k => q['選項' + k] !== undefined && q['選項' + k] !== '');
+                html += `
+                    <div class="q-card bg-white p-5 sm:p-6 rounded-xl border border-navy-100 border-l-4 border-l-navy-200 shadow-sm transition-colors" id="card_${index}">
+                        <p class="font-bold text-navy-900 mb-4 text-base sm:text-lg leading-relaxed">
+                            <span class="text-sea-700 mr-1">${index + 1}.</span>${esc(q['題目'])}
+                        </p>
+                        <div class="space-y-2.5">
+                            ${opts.map(k => `
+                                <label class="option-label flex items-center gap-3 p-3 rounded-lg border border-navy-100 hover:bg-navy-50 cursor-pointer transition">
+                                    <input type="radio" name="q_${index}" value="${k}" class="sr-only">
+                                    <span class="opt-letter shrink-0 w-8 h-8 flex items-center justify-center rounded-full border border-navy-200 text-navy-700 font-bold text-sm transition">${k}</span>
+                                    <span class="text-navy-800 text-base">${esc(q['選項' + k])}</span>
+                                </label>`).join('')}
+                        </div>
+                    </div>`;
+            });
+            questionsContainer.innerHTML = html;
+            questionsContainer.addEventListener('change', updateProgress);
+        }
+
+        function updateProgress(e) {
+            if (e && e.target.name) {
+                const idx = e.target.name.split('_')[1];
+                $('card_' + idx).classList.add('answered');
+            }
+            const answered = questionsContainer.querySelectorAll('input[type=radio]:checked').length;
+            $('answered-count').innerText = answered;
+            $('progress-bar').style.width = (answered / quizData.length * 100) + '%';
+        }
+
+        function startTimer() {
+            const endAt = Date.now() + TIME_LIMIT * 1000; // 以實際時間計算，避免背景節流造成誤差
+            timerInterval = setInterval(() => {
+                timeLeft = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+                const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+                $('timer').innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+                if (timeLeft <= 120) {
+                    $('timer-box').className = 'bg-alert-50 text-alert-600 px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border border-alert-200 tabular-nums animate-pulse';
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitQuiz('測驗時間已到，系統自動交卷');
+                    alert("測驗時間已到，系統已自動交卷！");
+                }
+            }, 1000);
+        }
+
+        // 防弊：離開頁面／切換分頁即強制交卷
+        function handleVisibilityChange() {
+            if (document.hidden && quizStarted && !quizSubmitted) {
+                submitQuiz('偵測到離開測驗頁面，系統強制交卷');
+                alert("警告：偵測到您離開測驗頁面或切換分頁，測驗已強制結束！");
+            }
+        }
+
+        function handleBeforeUnload(e) {
+            if (quizStarted && !quizSubmitted) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        }
+
+        $('submit-btn').addEventListener('click', function () {
+            const answered = questionsContainer.querySelectorAll('input[type=radio]:checked').length;
+            const unanswered = quizData.length - answered;
+            const msg = unanswered > 0 ? `尚有 ${unanswered} 題未作答，確定要交卷嗎？` : "確定要交卷嗎？";
+            if (confirm(msg)) submitQuiz('');
+        });
+
+        function submitQuiz(reason) {
+            if (quizSubmitted) return;
+            quizSubmitted = true;
+            clearInterval(timerInterval);
+
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+
+            // 只收集作答內容（題目 id → 選項），評分由伺服器進行
+            const answers = {};
+            quizData.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="q_${index}"]:checked`);
+                if (selected) answers[q.id] = selected.value;
+            });
+
+            submitPayload = {
+                token: examToken,
+                answers: answers,
+                note: reason || '正常交卷'
+            };
+
+            quizSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            $('res-user').innerText = `${userInfo.unit} / ${userInfo.examId}`;
+            if (reason) {
+                $('res-reason').innerText = reason;
+                $('res-reason').classList.remove('hidden');
+            }
+            window.scrollTo({ top: 0 });
+
+            sendAnswers();
+        }
+
+        // 送出作答並取得伺服器評分結果（失敗可重送，伺服器不會重複記錄）
+        function sendAnswers() {
+            $('res-pending').classList.remove('hidden');
+            $('res-error').classList.add('hidden');
+            $('send-status').innerText = '請勿關閉此頁面。';
+
+            fetch(GAS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(submitPayload)
+            })
+                .then(res => res.json())
+                .then(data => {
+                    $('res-pending').classList.add('hidden');
+                    if (data.result === 'success') {
+                        $('res-done').classList.remove('hidden');
+                        $('res-score').innerText = data.score;
+                        $('res-detail').innerText = `共 ${data.total} 題，作答 ${data.answered} 題，答對 ${data.correct} 題`;
+                        $('send-status').innerText = '成績已登錄，請靜候監考人員指示。';
+                    } else {
+                        showSendError(data.message || '評分失敗', data.code !== 'INVALID_TOKEN');
+                    }
+                })
+                .catch(err => {
+                    console.error("成績送出失敗", err);
+                    $('res-pending').classList.add('hidden');
+                    showSendError('網路連線異常，成績尚未送出。', true);
+                });
+        }
+
+        function showSendError(msg, canRetry) {
+            $('res-error').classList.remove('hidden');
+            $('res-error-msg').innerText = msg;
+            $('retry-btn').classList.toggle('hidden', !canRetry);
+            $('send-status').innerText = '請立即告知監考人員，並勿關閉此頁面。';
+            $('send-status').className = 'text-sm text-alert-600 font-bold';
+        }
+
+        $('retry-btn').addEventListener('click', sendAnswers);
+    </script>
+</body>
+</html>
